@@ -16,7 +16,7 @@ export const saveErrorToHistory = async (errorData) => {
       language: errorData.language,
       explanation: errorData.explanation,
       solved: false,
-      difficulty: calculateDifficulty(errorData.error)
+      difficulty: calculateDifficulty(errorData.originalError) // Fixed: was errorData.error
     };
     
     const updatedHistory = [newEntry, ...existingHistory.slice(0, 49)]; // Keep last 50

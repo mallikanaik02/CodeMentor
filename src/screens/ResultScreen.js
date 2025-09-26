@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-export default function ResultScreen({ result, onNavigateBack, onNavigateToDashboard, onNavigateToDetailed, onNavigateToSettings, onNavigateToAchievements }) {
+export default function ResultScreen({ result, onNavigateBack, onNavigateToDashboard, onNavigateToDetailed, onNavigateToSettings, onNavigateToAchievements, onNavigateToChatbot }) {
   const [showTip, setShowTip] = useState(false);
   const [showSimilarErrors, setShowSimilarErrors] = useState(false);
   const [fadeAnim] = useState(new Animated.Value(0));
@@ -71,6 +71,25 @@ export default function ResultScreen({ result, onNavigateBack, onNavigateToDashb
       console.error('Error saving dark mode preference:', error);
     }
   };
+
+  // UPDATED FUNCTION TO NAVIGATE TO CHATBOT SCREEN
+  const handleAskAI = () => {
+  console.log('handleAskAI called'); // Debug log
+  if (onNavigateToChatbot) {
+    const errorContext = {
+      errorText: result.errorText || result.explanation,
+      language: result.language,
+      explanation: result.explanation,
+      steps: result.steps
+    };
+    console.log('Calling onNavigateToChatbot with:', errorContext); // Debug log
+    onNavigateToChatbot(errorContext);
+  } else {
+    console.log('onNavigateToChatbot prop is missing'); // Debug log
+    Alert.alert('💬 AI Chatbot', 'Chatbot navigation not available yet');
+  }
+};
+
 
   useEffect(() => {
     loadDarkModePreference();
@@ -376,117 +395,21 @@ export default function ResultScreen({ result, onNavigateBack, onNavigateToDashb
     if (errorLower.includes('syntax')) {
       return {
         title: "💡 Mastering Syntax - Your Programming Foundation",
-        content: `Understanding Syntax Errors: The Building Blocks of Code
-
-Syntax errors are like grammar mistakes in human language, but computers are much less forgiving than humans! Here's what every beginner should know:
-
-🏗️ Why Syntax Matters:
-• Computers read code exactly as written - no guessing allowed
-• Every character, space, and punctuation mark has meaning
-• Syntax rules ensure your code can be properly interpreted
-• Learning syntax is like learning the alphabet before writing stories
-
-🎯 Common Syntax Patterns in ${language}:
-• Brackets & Braces: { } for code blocks, [ ] for arrays, ( ) for functions
-• Semicolons: Mark the end of statements (required in some languages)
-• Quotes: "double" or 'single' for text strings
-• Keywords: Special words like if, for, function that have specific meanings
-
-🧠 Mental Model for Syntax:
-Think of syntax like LEGO blocks - each piece has a specific shape and can only connect in certain ways. Just as you can't force incompatible LEGO pieces together, you can't mix syntax rules arbitrarily.
-
-📚 Learning Strategy:
-1. Start small - Master basic syntax before complex structures
-2. Use your editor - Modern editors highlight syntax errors in real-time
-3. Read others' code - See how experienced programmers structure their syntax
-4. Practice daily - Even 15 minutes of coding daily builds syntax muscle memory
-
-🚀 Pro Tips for Syntax Mastery:
-• Enable syntax highlighting in your editor - colors help identify different code elements
-• Use auto-formatting tools - they show you proper ${language} syntax style
-• Read error messages carefully - they often point to the exact syntax problem
-• Keep a "syntax cheat sheet" - common patterns for ${language} nearby
-
-🎓 What This Teaches You:
-Mastering syntax teaches attention to detail, precision, and systematic thinking - skills that make you not just a better programmer, but better at problem-solving in general.
-
-Remember: Every expert programmer started exactly where you are now. Each syntax error you encounter and fix is building your expertise! 💪`
+        content: `Understanding Syntax Errors: The Building Blocks of Code\n\nSyntax errors are like grammar mistakes in human language, but computers are much less forgiving than humans! Here's what every beginner should know:\n\n🏗️ Why Syntax Matters:\n• Computers read code exactly as written - no guessing allowed\n• Every character, space, and punctuation mark has meaning\n• Syntax rules ensure your code can be properly interpreted\n• Learning syntax is like learning the alphabet before writing stories\n\n🎯 Common Syntax Patterns in ${language}:\n• Brackets & Braces: { } for code blocks, [ ] for arrays, ( ) for functions\n• Semicolons: Mark the end of statements (required in some languages)\n• Quotes: "double" or 'single' for text strings\n• Keywords: Special words like if, for, function that have specific meanings\n\n🧠 Mental Model for Syntax:\nThink of syntax like LEGO blocks - each piece has a specific shape and can only connect in certain ways. Just as you can't force incompatible LEGO pieces together, you can't mix syntax rules arbitrarily.\n\n📚 Learning Strategy:\n1. Start small - Master basic syntax before complex structures\n2. Use your editor - Modern editors highlight syntax errors in real-time\n3. Read others' code - See how experienced programmers structure their syntax\n4. Practice daily - Even 15 minutes of coding daily builds syntax muscle memory\n\n🚀 Pro Tips for Syntax Mastery:\n• Enable syntax highlighting in your editor - colors help identify different code elements\n• Use auto-formatting tools - they show you proper ${language} syntax style\n• Read error messages carefully - they often point to the exact syntax problem\n• Keep a "syntax cheat sheet" - common patterns for ${language} nearby\n\n🎓 What This Teaches You:\nMastering syntax teaches attention to detail, precision, and systematic thinking - skills that make you not just a better programmer, but better at problem-solving in general.\n\nRemember: Every expert programmer started exactly where you are now. Each syntax error you encounter and fix is building your expertise! 💪`
       };
     }
     
     if (errorLower.includes('type')) {
       return {
         title: "💡 Understanding Data Types - The Heart of Programming",
-        content: `Data Types: Why Computers Need to Know What Things Are
-
-Type errors occur when you try to use data in ways it wasn't meant to be used. It's like trying to use a screwdriver as a hammer - wrong tool for the job!
-
-🔍 What Are Data Types?
-Data types tell the computer what kind of information you're working with:
-• Strings: Text like "Hello World"
-• Numbers: Integers (1, 2, 3) or decimals (3.14, 2.5)
-• Booleans: True or false values
-• Objects: Collections of related data
-• Arrays: Lists of items
-• Undefined/Null: "Nothing" or "empty" values
-
-🎯 Why Types Matter in ${language}:
-• Memory efficiency - Different types use different amounts of memory
-• Available operations - You can add numbers, but not "add" to undefined
-• Error prevention - Type checking catches mistakes early
-• Code clarity - Clear types make code easier to understand
-
-🧠 Mental Model for Types:
-Think of data types like containers:
-• A string is like a text document - you can read it, edit it, combine it with other text
-• A number is like a calculator value - you can do math with it
-• An object is like a filing cabinet - organized storage with labeled sections
-• An array is like a numbered list - ordered items you can count and access
-
-🛡️ Defensive Coding Techniques:
-\`\`\`${language.toLowerCase()}
-// Instead of this (risky):
-const length = data.items.length;
-
-// Do this (safe):
-const length = data && data.items ? data.items.length : 0;
-\`\`\`
-
-💪 Building Type Awareness:
-The more you work with different data types, the more naturally you'll anticipate what operations are valid. This intuition is what separates beginner programmers from intermediate ones!`
+        content: `Data Types: Why Computers Need to Know What Things Are\n\nType errors occur when you try to use data in ways it wasn't meant to be used. It's like trying to use a screwdriver as a hammer - wrong tool for the job!\n\n🔍 What Are Data Types?\nData types tell the computer what kind of information you're working with:\n• Strings: Text like "Hello World"\n• Numbers: Integers (1, 2, 3) or decimals (3.14, 2.5)\n• Booleans: True or false values\n• Objects: Collections of related data\n• Arrays: Lists of items\n• Undefined/Null: "Nothing" or "empty" values\n\n🎯 Why Types Matter in ${language}:\n• Memory efficiency - Different types use different amounts of memory\n• Available operations - You can add numbers, but not "add" to undefined\n• Error prevention - Type checking catches mistakes early\n• Code clarity - Clear types make code easier to understand\n\n🧠 Mental Model for Types:\nThink of data types like containers:\n• A string is like a text document - you can read it, edit it, combine it with other text\n• A number is like a calculator value - you can do math with it\n• An object is like a filing cabinet - organized storage with labeled sections\n• An array is like a numbered list - ordered items you can count and access\n\n🛡️ Defensive Coding Techniques:\n\`\`\`${language.toLowerCase()}\n// Instead of this (risky):\nconst length = data.items.length;\n\n// Do this (safe):\nconst length = data && data.items ? data.items.length : 0;\n\`\`\`\n\n💪 Building Type Awareness:\nThe more you work with different data types, the more naturally you'll anticipate what operations are valid. This intuition is what separates beginner programmers from intermediate ones!`
       };
     }
     
     // Generic comprehensive learning tip
     return {
       title: "💡 The Beginner's Guide to Programming Mastery",
-      content: `From Error to Expertise: Your Programming Learning Journey
-
-Every error you encounter is actually a stepping stone to becoming a skilled programmer. Here's the bigger picture of what you're learning:
-
-🎯 The Learning Process:
-Programming mastery follows a predictable pattern:
-1. Syntax Stage - Learning the "grammar" of code
-2. Logic Stage - Understanding how to solve problems with code
-3. Design Stage - Creating well-organized, maintainable code
-4. Mastery Stage - Knowing best practices and advanced patterns
-
-🧠 What This Error Teaches About Programming:
-• Problem decomposition - Breaking big problems into smaller pieces
-• Systematic thinking - Following logical steps to find solutions
-• Attention to detail - Small mistakes can have big consequences
-• Persistence - Debugging requires patience and determination
-
-💪 Growth Mindset for Programmers:
-• Errors are teachers - Each one shows you something new
-• Confusion is temporary - What seems impossible today will be obvious tomorrow
-• Practice beats talent - Consistent daily practice trumps natural ability
-• Community helps - Other programmers want to help you succeed
-
-🌟 Remember:
-Every expert programmer you admire started exactly where you are now. They made the same mistakes, felt the same confusion, and overcame the same challenges. The only difference? They kept going.
-
-Your future programming self will thank you for every error you debug today! 💫`
+      content: `From Error to Expertise: Your Programming Learning Journey\n\nEvery error you encounter is actually a stepping stone to becoming a skilled programmer. Here's the bigger picture of what you're learning:\n\n🎯 The Learning Process:\nProgramming mastery follows a predictable pattern:\n1. Syntax Stage - Learning the "grammar" of code\n2. Logic Stage - Understanding how to solve problems with code\n3. Design Stage - Creating well-organized, maintainable code\n4. Mastery Stage - Knowing best practices and advanced patterns\n\n🧠 What This Error Teaches About Programming:\n• Problem decomposition - Breaking big problems into smaller pieces\n• Systematic thinking - Following logical steps to find solutions\n• Attention to detail - Small mistakes can have big consequences\n• Persistence - Debugging requires patience and determination\n\n💪 Growth Mindset for Programmers:\n• Errors are teachers - Each one shows you something new\n• Confusion is temporary - What seems impossible today will be obvious tomorrow\n• Practice beats talent - Consistent daily practice trumps natural ability\n• Community helps - Other programmers want to help you succeed\n\n🌟 Remember:\nEvery expert programmer you admire started exactly where you are now. They made the same mistakes, felt the same confusion, and overcame the same challenges. The only difference? They kept going.\n\nYour future programming self will thank you for every error you debug today! 💫`
     };
   };
 
@@ -716,12 +639,17 @@ Your future programming self will thank you for every error you debug today! �
               <Text style={[styles.secondaryButtonText, { color: theme.info }]}>📊 Dashboard</Text>
             </TouchableOpacity>
             
+            {/* UPDATED ASK AI BUTTON - NOW NAVIGATES TO SEPARATE SCREEN */}
             <TouchableOpacity 
-              style={[styles.secondaryButton, { backgroundColor: theme.cardBackground, borderColor: theme.info }]}
-              onPress={() => Alert.alert('Coming Soon!', 'AI Tutor chat will be available in the next update.')}
-            >
-              <Text style={[styles.secondaryButtonText, { color: theme.info }]}>💬 Ask AI</Text>
-            </TouchableOpacity>
+  style={[styles.secondaryButton, styles.askAIButton]}
+  onPress={() => {
+    console.log('Ask AI button pressed'); // Debug log
+    handleAskAI();
+  }}
+>
+  <Text style={styles.askAIButtonText}>💬 Ask AI</Text>
+</TouchableOpacity>
+
           </View>
         </View>
 
@@ -1133,6 +1061,16 @@ const styles = StyleSheet.create({
     marginHorizontal: 5,
   },
   secondaryButtonText: {
+    fontSize: 14,
+    fontWeight: 'bold',
+  },
+  // NEW STYLES FOR ASK AI BUTTON
+  askAIButton: {
+    backgroundColor: '#9b59b6',
+    borderColor: '#9b59b6',
+  },
+  askAIButtonText: {
+    color: 'white',
     fontSize: 14,
     fontWeight: 'bold',
   },
