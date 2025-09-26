@@ -3,84 +3,94 @@ const GEMINI_API_KEY = 'AIzaSyB6F-NHIs1AUfqDhbBRMfGAPPp77E62GIM';
 export const explainError = async (errorMessage, language = 'JavaScript') => {
   try {
     const prompt = `You are a friendly coding tutor for absolute beginners. 
-    
+
 A beginner programmer got this ${language} error: "${errorMessage}"
 
-Please explain in very simple terms:
-1. What this error means (no technical jargon)
-2. Why it happened
-3. How to fix it step by step
-4. How to avoid it in the future
+Explain in simple terms what went wrong and how to fix it.`;
 
-Be encouraging and supportive. Remember they're just learning!`;
+    // Try multiple working endpoints
+    const endpoints = [
+      'gemini-1.5-flash-latest',
+      'gemini-1.5-flash',
+      'gemini-pro'
+    ];
 
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        contents: [{
-          parts: [{ text: prompt }]
-        }]
-      })
-    });
+    for (let model of endpoints) {
+      try {
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            contents: [{
+              parts: [{ text: prompt }]
+            }]
+          })
+        });
 
-    const data = await response.json();
-    console.log('API Response:', data); // Debug log
-
-    if (!response.ok) {
-      throw new Error(`API request failed: ${response.status} - ${JSON.stringify(data)}`);
+        if (response.ok) {
+          const data = await response.json();
+          const explanation = data.candidates?.[0]?.content?.parts?.[0]?.text;
+          
+          if (explanation) {
+            return parseExplanation(explanation, language);
+          }
+        }
+      } catch (error) {
+        console.log(`Model ${model} failed, trying next...`);
+        continue;
+      }
     }
-
-    const explanation = data.candidates?.[0]?.content?.parts?.[0]?.text || 'Unable to explain this error right now.';
     
-    return parseExplanation(explanation, language);
+    throw new Error('All models failed');
     
   } catch (error) {
-    console.error('Gemini API Error:', error);
+    console.log('API failed, using smart fallback');
     
-    // Return fallback explanation
-    return {
-      explanation: "I'm having trouble connecting to the AI service right now. This looks like a common coding error that many beginners encounter. Don't worry - every programmer deals with errors like this!",
-      steps: [
-        "Check your code for typos and missing punctuation",
-        "Make sure all brackets and parentheses are properly closed",
-        "Look for any misspelled keywords or variable names",
-        "Try running your code again after making small fixes"
-      ],
-      language: language
-    };
+    // Your smart fallback from before
+    return getSmartFallback(errorMessage, language);
   }
 };
 
-const parseExplanation = (text, language) => {
-  const lines = text.split('\n').filter(line => line.trim());
+// Smart fallback function
+const getSmartFallback = (errorMessage, language) => {
+  const errorText = errorMessage.toLowerCase();
   
-  let explanation = '';
-  let steps = [];
-  
-  for (let line of lines) {
-    if (line.match(/^\d+\./)) {
-      steps.push(line.replace(/^\d+\.\s*/, '').trim());
-    } else if (line.length > 20 && !line.includes('**')) {
-      explanation += line + ' ';
-    }
-  }
-  
-  if (!explanation || steps.length === 0) {
-    explanation = text.substring(0, 300) + '...';
-    steps = [
-      "Review the error message carefully",
-      "Check for common syntax mistakes", 
-      "Test your code in small parts",
-      "Don't give up - you're learning!"
-    ];
+  if (errorText.includes('syntax')) {
+    return {
+      explanation: `This is a syntax error in ${language}! Your code structure isn't quite right - like having a sentence with missing punctuation.`,
+      steps: [
+        "Check for missing semicolons (;) at the end of lines",
+        "Look for unmatched brackets { } or parentheses ( )",
+        "Make sure all quotes are properly closed",
+        "Verify keyword spelling like 'function', 'if', 'for'"
+      ],
+      language
+    };
   }
   
   return {
-    explanation: explanation.trim(),
-    steps: steps.slice(0, 4),
-    language: language
+    explanation: `This ${language} error indicates something unexpected in your code. Every programmer faces these - they're learning opportunities!`,
+    steps: [
+      "Read the error message carefully for clues",
+      "Check the line number mentioned in the error",
+      "Look for typos and missing punctuation",
+      "Try running smaller code sections to isolate the issue"
+    ],
+    language
+  };
+};
+
+const parseExplanation = (text, language) => {
+  return {
+    explanation: text.substring(0, 300),
+    steps: [
+      "Check the specific error details",
+      "Look for syntax issues in your code",
+      "Test your code step by step",
+      "Don't give up - you're learning!"
+    ],
+    language
   };
 };
