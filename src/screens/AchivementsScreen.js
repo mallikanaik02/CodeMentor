@@ -15,8 +15,37 @@ export default function AchievementsScreen({ onNavigateBack }) {
   const [achievements, setAchievements] = useState([]);
   const [userStats, setUserStats] = useState({});
   const [fadeAnim] = useState(new Animated.Value(0));
+  const [isDarkMode, setIsDarkMode] = useState(false);
+
+  // Dynamic theme
+  const theme = isDarkMode ? {
+    background: '#1a1a1a',
+    cardBackground: '#2d2d2d',
+    primary: '#ecf0f1',
+    secondary: '#bdc3c7',
+    text: '#ecf0f1',
+    border: '#404040',
+    accent: '#3498db',
+    success: '#2ecc71',
+    warning: '#f39c12',
+    lockedText: '#7f8c8d',
+    progressBg: '#404040',
+  } : {
+    background: '#f5f5f5',
+    cardBackground: 'white',
+    primary: '#2c3e50',
+    secondary: '#7f8c8d',
+    text: '#34495e',
+    border: '#e0e0e0',
+    accent: '#3498db',
+    success: '#27ae60',
+    warning: '#f39c12',
+    lockedText: '#bdc3c7',
+    progressBg: '#ecf0f1',
+  };
 
   useEffect(() => {
+    loadDarkModePreference();
     loadAchievements();
     Animated.timing(fadeAnim, {
       toValue: 1,
@@ -24,6 +53,18 @@ export default function AchievementsScreen({ onNavigateBack }) {
       useNativeDriver: true,
     }).start();
   }, []);
+
+  const loadDarkModePreference = async () => {
+    try {
+      const settings = await AsyncStorage.getItem('user_settings');
+      if (settings) {
+        const parsed = JSON.parse(settings);
+        setIsDarkMode(parsed.darkMode || false);
+      }
+    } catch (error) {
+      console.error('Error loading dark mode preference:', error);
+    }
+  };
 
   const loadAchievements = async () => {
     try {
@@ -241,6 +282,7 @@ export default function AchievementsScreen({ onNavigateBack }) {
   const renderAchievement = (achievement) => (
     <View key={achievement.id} style={[
       styles.achievementCard,
+      { backgroundColor: theme.cardBackground },
       achievement.unlocked && styles.achievementUnlocked
     ]}>
       <View style={styles.achievementHeader}>
@@ -248,17 +290,19 @@ export default function AchievementsScreen({ onNavigateBack }) {
         <View style={styles.achievementInfo}>
           <Text style={[
             styles.achievementTitle,
-            !achievement.unlocked && styles.lockedText
+            { color: theme.primary },
+            !achievement.unlocked && { color: theme.lockedText }
           ]}>
             {achievement.title}
           </Text>
           <Text style={[
             styles.achievementDescription,
-            !achievement.unlocked && styles.lockedText
+            { color: theme.secondary },
+            !achievement.unlocked && { color: theme.lockedText }
           ]}>
             {achievement.description}
           </Text>
-          <Text style={styles.requirementText}>
+          <Text style={[styles.requirementText, { color: theme.secondary }]}>
             {achievement.requirement}
           </Text>
         </View>
@@ -272,17 +316,17 @@ export default function AchievementsScreen({ onNavigateBack }) {
       
       <View style={styles.achievementProgress}>
         <View style={styles.progressInfo}>
-          <Text style={styles.progressText}>
+          <Text style={[styles.progressText, { color: theme.text }]}>
             {achievement.progress}/{achievement.maxProgress}
           </Text>
-          <Text style={styles.xpText}>+{achievement.xp} XP</Text>
+          <Text style={[styles.xpText, { color: theme.warning }]}>+{achievement.xp} XP</Text>
         </View>
-        <View style={styles.progressBar}>
+        <View style={[styles.progressBar, { backgroundColor: theme.progressBg }]}>
           <View style={[
             styles.progressFill,
             { 
               width: `${Math.min((achievement.progress / achievement.maxProgress) * 100, 100)}%`,
-              backgroundColor: achievement.unlocked ? '#27ae60' : '#bdc3c7'
+              backgroundColor: achievement.unlocked ? theme.success : theme.secondary
             }
           ]} />
         </View>
@@ -290,7 +334,7 @@ export default function AchievementsScreen({ onNavigateBack }) {
       
       {achievement.unlocked && (
         <View style={styles.unlockedBadge}>
-          <Text style={styles.unlockedText}>✅ UNLOCKED!</Text>
+          <Text style={[styles.unlockedText, { color: theme.success }]}>✅ UNLOCKED!</Text>
         </View>
       )}
     </View>
@@ -300,43 +344,43 @@ export default function AchievementsScreen({ onNavigateBack }) {
   const unlockedCount = achievements.filter(a => a.unlocked).length;
 
   return (
-    <ScrollView style={styles.container}>
+    <ScrollView style={[styles.container, { backgroundColor: theme.background }]}>
       <Animated.View style={[styles.content, { opacity: fadeAnim }]}>
         
         {/* Header */}
-        <View style={styles.header}>
+        <View style={[styles.header, { backgroundColor: theme.cardBackground }]}>
           <TouchableOpacity style={styles.backButton} onPress={onNavigateBack}>
-            <Text style={styles.backButtonText}>← Back</Text>
+            <Text style={[styles.backButtonText, { color: theme.accent }]}>← Back</Text>
           </TouchableOpacity>
-          <Text style={styles.title}>Your Achievements</Text>
+          <Text style={[styles.title, { color: theme.primary }]}>Your Achievements</Text>
         </View>
 
         {/* Stats Summary */}
-        <View style={styles.summaryCard}>
-          <Text style={styles.summaryTitle}>🏆 Your Progress</Text>
+        <View style={[styles.summaryCard, { backgroundColor: theme.cardBackground }]}>
+          <Text style={[styles.summaryTitle, { color: theme.primary }]}>🏆 Your Progress</Text>
           <View style={styles.summaryStats}>
             <View style={styles.statItem}>
-              <Text style={styles.statNumber}>{unlockedCount}</Text>
-              <Text style={styles.statLabel}>Unlocked</Text>
+              <Text style={[styles.statNumber, { color: theme.warning }]}>{unlockedCount}</Text>
+              <Text style={[styles.statLabel, { color: theme.secondary }]}>Unlocked</Text>
             </View>
             <View style={styles.statItem}>
-              <Text style={styles.statNumber}>{totalXP}</Text>
-              <Text style={styles.statLabel}>Achievement XP</Text>
+              <Text style={[styles.statNumber, { color: theme.warning }]}>{totalXP}</Text>
+              <Text style={[styles.statLabel, { color: theme.secondary }]}>Achievement XP</Text>
             </View>
             <View style={styles.statItem}>
-              <Text style={styles.statNumber}>{achievements.length - unlockedCount}</Text>
-              <Text style={styles.statLabel}>Remaining</Text>
+              <Text style={[styles.statNumber, { color: theme.warning }]}>{achievements.length - unlockedCount}</Text>
+              <Text style={[styles.statLabel, { color: theme.secondary }]}>Remaining</Text>
             </View>
           </View>
           
           <View style={styles.overallProgress}>
-            <Text style={styles.overallProgressText}>
+            <Text style={[styles.overallProgressText, { color: theme.text }]}>
               Overall Progress: {Math.round((unlockedCount / achievements.length) * 100)}%
             </Text>
-            <View style={styles.overallProgressBar}>
+            <View style={[styles.overallProgressBar, { backgroundColor: theme.progressBg }]}>
               <View style={[
                 styles.overallProgressFill,
-                { width: `${(unlockedCount / achievements.length) * 100}%` }
+                { width: `${(unlockedCount / achievements.length) * 100}%`, backgroundColor: theme.warning }
               ]} />
             </View>
           </View>
@@ -358,14 +402,17 @@ export default function AchievementsScreen({ onNavigateBack }) {
         })}
 
         {/* Motivational Footer */}
-        <View style={styles.motivationCard}>
-          <Text style={styles.motivationTitle}>Keep Going! 💪</Text>
-          <Text style={styles.motivationText}>
+        <View style={[styles.motivationCard, { 
+          backgroundColor: isDarkMode ? '#0f2419' : '#e8f6f3',
+          borderLeftColor: theme.success
+        }]}>
+          <Text style={[styles.motivationTitle, { color: theme.success }]}>Keep Going! 💪</Text>
+          <Text style={[styles.motivationText, { color: theme.success }]}>
             Every error you analyze makes you a better programmer. 
             You're building real skills and confidence with each mistake you learn from!
           </Text>
           <TouchableOpacity 
-            style={styles.motivationButton}
+            style={[styles.motivationButton, { backgroundColor: theme.success }]}
             onPress={() => {
               onNavigateBack();
               Alert.alert('🚀 Ready to Learn!', 'Keep analyzing errors to unlock more achievements!');
@@ -383,7 +430,6 @@ export default function AchievementsScreen({ onNavigateBack }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f5f5f5',
   },
   content: {
     flex: 1,
@@ -392,7 +438,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     padding: 20,
-    backgroundColor: 'white',
+    paddingTop: 60,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
@@ -404,16 +450,13 @@ const styles = StyleSheet.create({
   },
   backButtonText: {
     fontSize: 16,
-    color: '#3498db',
     fontWeight: 'bold',
   },
   title: {
     fontSize: 20,
     fontWeight: 'bold',
-    color: '#2c3e50',
   },
   summaryCard: {
-    backgroundColor: 'white',
     margin: 20,
     borderRadius: 15,
     padding: 20,
@@ -426,7 +469,6 @@ const styles = StyleSheet.create({
   summaryTitle: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#2c3e50',
     marginBottom: 15,
     textAlign: 'center',
   },
@@ -441,11 +483,9 @@ const styles = StyleSheet.create({
   statNumber: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: '#f39c12',
   },
   statLabel: {
     fontSize: 12,
-    color: '#7f8c8d',
     marginTop: 4,
   },
   overallProgress: {
@@ -453,19 +493,16 @@ const styles = StyleSheet.create({
   },
   overallProgressText: {
     fontSize: 14,
-    color: '#2c3e50',
     marginBottom: 8,
   },
   overallProgressBar: {
     width: '100%',
     height: 8,
-    backgroundColor: '#ecf0f1',
     borderRadius: 4,
     overflow: 'hidden',
   },
   overallProgressFill: {
     height: '100%',
-    backgroundColor: '#f39c12',
   },
   categorySection: {
     marginHorizontal: 20,
@@ -477,7 +514,6 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   achievementCard: {
-    backgroundColor: 'white',
     borderRadius: 10,
     padding: 15,
     marginBottom: 10,
@@ -508,21 +544,15 @@ const styles = StyleSheet.create({
   achievementTitle: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#2c3e50',
     marginBottom: 2,
   },
   achievementDescription: {
     fontSize: 14,
-    color: '#7f8c8d',
     marginBottom: 4,
   },
   requirementText: {
     fontSize: 12,
-    color: '#95a5a6',
     fontStyle: 'italic',
-  },
-  lockedText: {
-    color: '#bdc3c7',
   },
   categoryBadge: {
     paddingHorizontal: 8,
@@ -544,17 +574,14 @@ const styles = StyleSheet.create({
   },
   progressText: {
     fontSize: 12,
-    color: '#34495e',
     fontWeight: '600',
   },
   xpText: {
     fontSize: 12,
-    color: '#f39c12',
     fontWeight: 'bold',
   },
   progressBar: {
     height: 4,
-    backgroundColor: '#ecf0f1',
     borderRadius: 2,
     overflow: 'hidden',
   },
@@ -566,33 +593,27 @@ const styles = StyleSheet.create({
   },
   unlockedText: {
     fontSize: 10,
-    color: '#27ae60',
     fontWeight: 'bold',
   },
   motivationCard: {
-    backgroundColor: '#e8f6f3',
     margin: 20,
     borderRadius: 15,
     padding: 20,
     borderLeftWidth: 4,
-    borderLeftColor: '#1abc9c',
     alignItems: 'center',
   },
   motivationTitle: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#16a085',
     marginBottom: 10,
   },
   motivationText: {
     fontSize: 14,
-    color: '#148f77',
     lineHeight: 20,
     textAlign: 'center',
     marginBottom: 15,
   },
   motivationButton: {
-    backgroundColor: '#1abc9c',
     paddingHorizontal: 20,
     paddingVertical: 12,
     borderRadius: 25,

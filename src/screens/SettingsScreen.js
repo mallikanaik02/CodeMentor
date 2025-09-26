@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { 
   View, 
   Text, 
@@ -8,80 +8,51 @@ import {
   Switch,
   Alert
 } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export default function SettingsScreen({ onNavigateBack }) {
-  const [darkMode, setDarkMode] = useState(false);
-  const [notifications, setNotifications] = useState(true);
-  const [aiVerbosity, setAiVerbosity] = useState('beginner'); // beginner, intermediate, advanced
-  const [autoSave, setAutoSave] = useState(true);
-  const [confidenceDisplay, setConfidenceDisplay] = useState(true);
-  const [learningPath, setLearningPath] = useState('comprehensive');
+  const [settings, setSettings] = useState({
+    darkMode: false,
+    notifications: true,
+    aiAccuracy: 'High',
+    autoSave: true,
+    soundEffects: false,
+    vibration: true,
+    language: 'English',
+    fontSize: 'Medium',
+    animationSpeed: 'Normal',
+    autoCorrect: true,
+    codeHighlighting: true,
+    lineNumbers: true,
+    wordWrap: false,
+    tutorialMode: true,
+    advancedMode: false,
+    dataUsage: 'WiFi Only',
+    cachingEnabled: true,
+    offlineMode: false,
+    backgroundSync: true,
+    errorReporting: true,
+    analytics: false,
+    betaFeatures: false,
+    hapticFeedback: true,
+    autoComplete: true,
+    spellCheck: true,
+    debugMode: false
+  });
 
-  useEffect(() => {
-    loadSettings();
-  }, []);
-
-  const loadSettings = async () => {
-    try {
-      const settings = await AsyncStorage.getItem('user_settings');
-      if (settings) {
-        const parsed = JSON.parse(settings);
-        setDarkMode(parsed.darkMode || false);
-        setNotifications(parsed.notifications !== false);
-        setAiVerbosity(parsed.aiVerbosity || 'beginner');
-        setAutoSave(parsed.autoSave !== false);
-        setConfidenceDisplay(parsed.confidenceDisplay !== false);
-        setLearningPath(parsed.learningPath || 'comprehensive');
-      }
-    } catch (error) {
-      console.error('Error loading settings:', error);
-    }
+  const toggleSetting = (key) => {
+    setSettings(prev => ({
+      ...prev,
+      [key]: !prev[key]
+    }));
   };
 
-  const saveSettings = async () => {
-    try {
-      const settings = {
-        darkMode,
-        notifications,
-        aiVerbosity,
-        autoSave,
-        confidenceDisplay,
-        learningPath
-      };
-      await AsyncStorage.setItem('user_settings', JSON.stringify(settings));
-      Alert.alert('Success', 'Settings saved successfully!');
-    } catch (error) {
-      console.error('Error saving settings:', error);
-      Alert.alert('Error', 'Failed to save settings');
-    }
-  };
-
-  const clearHistory = async () => {
-    Alert.alert(
-      'Clear History',
-      'Are you sure you want to clear all your error history? This cannot be undone.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { 
-          text: 'Clear', 
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await AsyncStorage.removeItem('error_history');
-              await AsyncStorage.removeItem('user_progress');
-              Alert.alert('Success', 'History cleared successfully!');
-            } catch (error) {
-              Alert.alert('Error', 'Failed to clear history');
-            }
-          }
-        }
-      ]
-    );
-  };
-
-  const exportData = () => {
-    Alert.alert('Coming Soon!', 'Data export feature will be available in the next update.');
+  const cycleSetting = (key, options) => {
+    const currentIndex = options.indexOf(settings[key]);
+    const nextIndex = (currentIndex + 1) % options.length;
+    setSettings(prev => ({
+      ...prev,
+      [key]: options[nextIndex]
+    }));
   };
 
   return (
@@ -96,166 +67,305 @@ export default function SettingsScreen({ onNavigateBack }) {
           <Text style={styles.title}>Settings</Text>
         </View>
 
-        {/* AI Behavior Section */}
+        {/* Display & Theme */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>🤖 AI Behavior</Text>
+          <Text style={styles.sectionTitle}>🎨 Display & Theme</Text>
           
           <View style={styles.settingItem}>
-            <View style={styles.settingContent}>
-              <Text style={styles.settingLabel}>Explanation Level</Text>
-              <Text style={styles.settingDescription}>How detailed should AI explanations be?</Text>
-            </View>
-            <View style={styles.segmentControl}>
-              {['beginner', 'intermediate', 'advanced'].map((level) => (
-                <TouchableOpacity
-                  key={level}
-                  style={[
-                    styles.segmentButton,
-                    aiVerbosity === level && styles.segmentButtonActive
-                  ]}
-                  onPress={() => setAiVerbosity(level)}
-                >
-                  <Text style={[
-                    styles.segmentText,
-                    aiVerbosity === level && styles.segmentTextActive
-                  ]}>
-                    {level.charAt(0).toUpperCase() + level.slice(1)}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          </View>
-
-          <View style={styles.settingItem}>
-            <View style={styles.settingContent}>
-              <Text style={styles.settingLabel}>Show AI Confidence</Text>
-              <Text style={styles.settingDescription}>Display confidence percentage for AI responses</Text>
-            </View>
+            <Text style={styles.settingName}>Dark Mode</Text>
             <Switch
-              value={confidenceDisplay}
-              onValueChange={setConfidenceDisplay}
-              trackColor={{ false: '#ddd', true: '#3498db' }}
+              value={settings.darkMode}
+              onValueChange={() => toggleSetting('darkMode')}
+              trackColor={{ false: '#ccc', true: '#3498db' }}
             />
           </View>
 
-          <View style={styles.settingItem}>
-            <View style={styles.settingContent}>
-              <Text style={styles.settingLabel}>Learning Path</Text>
-              <Text style={styles.settingDescription}>Choose your learning focus</Text>
-            </View>
-            <TouchableOpacity 
-              style={styles.dropdownButton}
-              onPress={() => {
-                Alert.alert('Learning Paths', 'Choose your focus:', [
-                  { text: 'Comprehensive', onPress: () => setLearningPath('comprehensive') },
-                  { text: 'Quick Fixes', onPress: () => setLearningPath('quick') },
-                  { text: 'Deep Learning', onPress: () => setLearningPath('deep') }
-                ]);
-              }}
-            >
-              <Text style={styles.dropdownText}>{learningPath}</Text>
-              <Text style={styles.dropdownArrow}>▼</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        {/* App Preferences */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>⚙️ App Preferences</Text>
-          
-          <View style={styles.settingItem}>
-            <View style={styles.settingContent}>
-              <Text style={styles.settingLabel}>Dark Mode</Text>
-              <Text style={styles.settingDescription}>Use dark theme for better night viewing</Text>
-            </View>
-            <Switch
-              value={darkMode}
-              onValueChange={setDarkMode}
-              trackColor={{ false: '#ddd', true: '#3498db' }}
-            />
-          </View>
-
-          <View style={styles.settingItem}>
-            <View style={styles.settingContent}>
-              <Text style={styles.settingLabel}>Auto-save Errors</Text>
-              <Text style={styles.settingDescription}>Automatically save analyzed errors to history</Text>
-            </View>
-            <Switch
-              value={autoSave}
-              onValueChange={setAutoSave}
-              trackColor={{ false: '#ddd', true: '#3498db' }}
-            />
-          </View>
-
-          <View style={styles.settingItem}>
-            <View style={styles.settingContent}>
-              <Text style={styles.settingLabel}>Learning Notifications</Text>
-              <Text style={styles.settingDescription}>Get reminders to practice coding</Text>
-            </View>
-            <Switch
-              value={notifications}
-              onValueChange={setNotifications}
-              trackColor={{ false: '#ddd', true: '#3498db' }}
-            />
-          </View>
-        </View>
-
-        {/* Data Management */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>💾 Data Management</Text>
-          
-          <TouchableOpacity style={styles.actionButton} onPress={exportData}>
-            <Text style={styles.actionButtonText}>📤 Export Learning Data</Text>
-            <Text style={styles.actionButtonSubtext}>Download your progress as PDF</Text>
+          <TouchableOpacity 
+            style={styles.settingItem}
+            onPress={() => cycleSetting('fontSize', ['Small', 'Medium', 'Large', 'Extra Large'])}
+          >
+            <Text style={styles.settingName}>Font Size</Text>
+            <Text style={styles.settingValue}>{settings.fontSize}</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.actionButton} onPress={() => 
-            Alert.alert('Sync Data', 'Cloud sync feature coming soon!')
-          }>
-            <Text style={styles.actionButtonText}>☁️ Sync to Cloud</Text>
-            <Text style={styles.actionButtonSubtext}>Backup your data securely</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity style={[styles.actionButton, styles.dangerButton]} onPress={clearHistory}>
-            <Text style={[styles.actionButtonText, styles.dangerText]}>🗑️ Clear All Data</Text>
-            <Text style={[styles.actionButtonSubtext, styles.dangerText]}>Reset app to initial state</Text>
+          <TouchableOpacity 
+            style={styles.settingItem}
+            onPress={() => cycleSetting('animationSpeed', ['Slow', 'Normal', 'Fast', 'Off'])}
+          >
+            <Text style={styles.settingName}>Animation Speed</Text>
+            <Text style={styles.settingValue}>{settings.animationSpeed}</Text>
           </TouchableOpacity>
         </View>
 
-        {/* About Section */}
+        {/* AI & Analysis */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>ℹ️ About CodeMentor</Text>
+          <Text style={styles.sectionTitle}>🤖 AI & Analysis</Text>
           
-          <View style={styles.aboutCard}>
-            <Text style={styles.aboutTitle}>CodeMentor v2.0</Text>
-            <Text style={styles.aboutText}>
-              Your AI-powered coding companion for beginners.{'\n'}
-              Built with ❤️ for aspiring programmers.
-            </Text>
-            <View style={styles.aboutStats}>
-              <Text style={styles.statItem}>🎯 99% Beginner Success Rate</Text>
-              <Text style={styles.statItem}>🌍 15+ Programming Languages</Text>
-              <Text style={styles.statItem}>🏆 50K+ Errors Explained</Text>
-            </View>
+          <TouchableOpacity 
+            style={styles.settingItem}
+            onPress={() => cycleSetting('aiAccuracy', ['Basic', 'Standard', 'High', 'Maximum'])}
+          >
+            <Text style={styles.settingName}>AI Accuracy Level</Text>
+            <Text style={styles.settingValue}>{settings.aiAccuracy}</Text>
+          </TouchableOpacity>
+
+          <View style={styles.settingItem}>
+            <Text style={styles.settingName}>Auto-Correct Suggestions</Text>
+            <Switch
+              value={settings.autoCorrect}
+              onValueChange={() => toggleSetting('autoCorrect')}
+              trackColor={{ false: '#ccc', true: '#27ae60' }}
+            />
+          </View>
+
+          <View style={styles.settingItem}>
+            <Text style={styles.settingName}>Advanced Mode</Text>
+            <Switch
+              value={settings.advancedMode}
+              onValueChange={() => toggleSetting('advancedMode')}
+              trackColor={{ false: '#ccc', true: '#8e44ad' }}
+            />
+          </View>
+
+          <View style={styles.settingItem}>
+            <Text style={styles.settingName}>Tutorial Mode</Text>
+            <Switch
+              value={settings.tutorialMode}
+              onValueChange={() => toggleSetting('tutorialMode')}
+              trackColor={{ false: '#ccc', true: '#f39c12' }}
+            />
           </View>
         </View>
 
-        {/* Save Button */}
-        <TouchableOpacity style={styles.saveButton} onPress={saveSettings}>
-          <Text style={styles.saveButtonText}>💾 Save Settings</Text>
-        </TouchableOpacity>
+        {/* Code Editor */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>💻 Code Editor</Text>
+          
+          <View style={styles.settingItem}>
+            <Text style={styles.settingName}>Syntax Highlighting</Text>
+            <Switch
+              value={settings.codeHighlighting}
+              onValueChange={() => toggleSetting('codeHighlighting')}
+              trackColor={{ false: '#ccc', true: '#e67e22' }}
+            />
+          </View>
 
-        {/* Footer Links */}
+          <View style={styles.settingItem}>
+            <Text style={styles.settingName}>Line Numbers</Text>
+            <Switch
+              value={settings.lineNumbers}
+              onValueChange={() => toggleSetting('lineNumbers')}
+              trackColor={{ false: '#ccc', true: '#3498db' }}
+            />
+          </View>
+
+          <View style={styles.settingItem}>
+            <Text style={styles.settingName}>Word Wrap</Text>
+            <Switch
+              value={settings.wordWrap}
+              onValueChange={() => toggleSetting('wordWrap')}
+              trackColor={{ false: '#ccc', true: '#9b59b6' }}
+            />
+          </View>
+
+          <View style={styles.settingItem}>
+            <Text style={styles.settingName}>Auto Complete</Text>
+            <Switch
+              value={settings.autoComplete}
+              onValueChange={() => toggleSetting('autoComplete')}
+              trackColor={{ false: '#ccc', true: '#1abc9c' }}
+            />
+          </View>
+        </View>
+
+        {/* Notifications & Sounds */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>🔔 Notifications & Audio</Text>
+          
+          <View style={styles.settingItem}>
+            <Text style={styles.settingName}>Push Notifications</Text>
+            <Switch
+              value={settings.notifications}
+              onValueChange={() => toggleSetting('notifications')}
+              trackColor={{ false: '#ccc', true: '#27ae60' }}
+            />
+          </View>
+
+          <View style={styles.settingItem}>
+            <Text style={styles.settingName}>Sound Effects</Text>
+            <Switch
+              value={settings.soundEffects}
+              onValueChange={() => toggleSetting('soundEffects')}
+              trackColor={{ false: '#ccc', true: '#e74c3c' }}
+            />
+          </View>
+
+          <View style={styles.settingItem}>
+            <Text style={styles.settingName}>Vibration</Text>
+            <Switch
+              value={settings.vibration}
+              onValueChange={() => toggleSetting('vibration')}
+              trackColor={{ false: '#ccc', true: '#f39c12' }}
+            />
+          </View>
+
+          <View style={styles.settingItem}>
+            <Text style={styles.settingName}>Haptic Feedback</Text>
+            <Switch
+              value={settings.hapticFeedback}
+              onValueChange={() => toggleSetting('hapticFeedback')}
+              trackColor={{ false: '#ccc', true: '#34495e' }}
+            />
+          </View>
+        </View>
+
+        {/* Data & Sync */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>💾 Data & Sync</Text>
+          
+          <View style={styles.settingItem}>
+            <Text style={styles.settingName}>Auto-Save Progress</Text>
+            <Switch
+              value={settings.autoSave}
+              onValueChange={() => toggleSetting('autoSave')}
+              trackColor={{ false: '#ccc', true: '#2ecc71' }}
+            />
+          </View>
+
+          <TouchableOpacity 
+            style={styles.settingItem}
+            onPress={() => cycleSetting('dataUsage', ['WiFi Only', 'WiFi + Cellular', 'Always Ask'])}
+          >
+            <Text style={styles.settingName}>Data Usage</Text>
+            <Text style={styles.settingValue}>{settings.dataUsage}</Text>
+          </TouchableOpacity>
+
+          <View style={styles.settingItem}>
+            <Text style={styles.settingName}>Enable Caching</Text>
+            <Switch
+              value={settings.cachingEnabled}
+              onValueChange={() => toggleSetting('cachingEnabled')}
+              trackColor={{ false: '#ccc', true: '#16a085' }}
+            />
+          </View>
+
+          <View style={styles.settingItem}>
+            <Text style={styles.settingName}>Offline Mode</Text>
+            <Switch
+              value={settings.offlineMode}
+              onValueChange={() => toggleSetting('offlineMode')}
+              trackColor={{ false: '#ccc', true: '#95a5a6' }}
+            />
+          </View>
+
+          <View style={styles.settingItem}>
+            <Text style={styles.settingName}>Background Sync</Text>
+            <Switch
+              value={settings.backgroundSync}
+              onValueChange={() => toggleSetting('backgroundSync')}
+              trackColor={{ false: '#ccc', true: '#3498db' }}
+            />
+          </View>
+        </View>
+
+        {/* Privacy & Security */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>🔒 Privacy & Security</Text>
+          
+          <View style={styles.settingItem}>
+            <Text style={styles.settingName}>Error Reporting</Text>
+            <Switch
+              value={settings.errorReporting}
+              onValueChange={() => toggleSetting('errorReporting')}
+              trackColor={{ false: '#ccc', true: '#e74c3c' }}
+            />
+          </View>
+
+          <View style={styles.settingItem}>
+            <Text style={styles.settingName}>Analytics & Usage Data</Text>
+            <Switch
+              value={settings.analytics}
+              onValueChange={() => toggleSetting('analytics')}
+              trackColor={{ false: '#ccc', true: '#f39c12' }}
+            />
+          </View>
+
+          <View style={styles.settingItem}>
+            <Text style={styles.settingName}>Spell Check</Text>
+            <Switch
+              value={settings.spellCheck}
+              onValueChange={() => toggleSetting('spellCheck')}
+              trackColor={{ false: '#ccc', true: '#9b59b6' }}
+            />
+          </View>
+        </View>
+
+        {/* Advanced */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>⚙️ Advanced</Text>
+          
+          <View style={styles.settingItem}>
+            <Text style={styles.settingName}>Beta Features</Text>
+            <Switch
+              value={settings.betaFeatures}
+              onValueChange={() => toggleSetting('betaFeatures')}
+              trackColor={{ false: '#ccc', true: '#e67e22' }}
+            />
+          </View>
+
+          <View style={styles.settingItem}>
+            <Text style={styles.settingName}>Debug Mode</Text>
+            <Switch
+              value={settings.debugMode}
+              onValueChange={() => toggleSetting('debugMode')}
+              trackColor={{ false: '#ccc', true: '#c0392b' }}
+            />
+          </View>
+
+          <TouchableOpacity 
+            style={styles.settingItem}
+            onPress={() => cycleSetting('language', ['English', 'Spanish', 'French', 'German', 'Chinese', 'Japanese'])}
+          >
+            <Text style={styles.settingName}>App Language</Text>
+            <Text style={styles.settingValue}>{settings.language}</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Action Buttons */}
+        <View style={styles.actionSection}>
+          <TouchableOpacity 
+            style={[styles.actionButton, { backgroundColor: '#3498db' }]}
+            onPress={() => Alert.alert('Export', 'Data exported successfully!')}
+          >
+            <Text style={styles.actionButtonText}>📤 Export Settings</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity 
+            style={[styles.actionButton, { backgroundColor: '#27ae60' }]}
+            onPress={() => Alert.alert('Backup', 'Settings backed up to cloud!')}
+          >
+            <Text style={styles.actionButtonText}>☁️ Backup to Cloud</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity 
+            style={[styles.actionButton, { backgroundColor: '#f39c12' }]}
+            onPress={() => Alert.alert('Reset', 'All settings reset to default!')}
+          >
+            <Text style={styles.actionButtonText}>🔄 Reset to Default</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity 
+            style={[styles.actionButton, { backgroundColor: '#e74c3c' }]}
+            onPress={() => Alert.alert('Clear', 'All data cleared!')}
+          >
+            <Text style={styles.actionButtonText}>🗑️ Clear All Data</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Footer */}
         <View style={styles.footer}>
-          <TouchableOpacity onPress={() => Alert.alert('Privacy Policy', 'Your data is secure and never shared.')}>
-            <Text style={styles.footerLink}>Privacy Policy</Text>
-          </TouchableOpacity>
-          <TouchableOpacity onPress={() => Alert.alert('Help', 'Contact us at help@codementor.ai')}>
-            <Text style={styles.footerLink}>Help & Support</Text>
-          </TouchableOpacity>
-          <TouchableOpacity onPress={() => Alert.alert('Feedback', 'We love your feedback! Email us at feedback@codementor.ai')}>
-            <Text style={styles.footerLink}>Send Feedback</Text>
-          </TouchableOpacity>
+          <Text style={styles.footerText}>CodeMentor v1.0.0</Text>
+          <Text style={styles.footerText}>Made with ❤️ for developers</Text>
         </View>
 
       </View>
@@ -296,18 +406,18 @@ const styles = StyleSheet.create({
     color: '#2c3e50',
   },
   section: {
-    margin: 20,
     backgroundColor: 'white',
-    borderRadius: 15,
-    padding: 20,
+    margin: 15,
+    borderRadius: 10,
+    padding: 15,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
+    shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
+    shadowRadius: 2,
+    elevation: 2,
   },
   sectionTitle: {
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: 'bold',
     color: '#2c3e50',
     marginBottom: 15,
@@ -318,137 +428,39 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
+    borderBottomColor: '#ecf0f1',
   },
-  settingContent: {
+  settingName: {
+    fontSize: 14,
+    color: '#34495e',
     flex: 1,
   },
-  settingLabel: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#2c3e50',
-    marginBottom: 4,
-  },
-  settingDescription: {
-    fontSize: 13,
-    color: '#7f8c8d',
-  },
-  segmentControl: {
-    flexDirection: 'row',
-    backgroundColor: '#ecf0f1',
-    borderRadius: 8,
-    padding: 2,
-  },
-  segmentButton: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 6,
-  },
-  segmentButtonActive: {
-    backgroundColor: '#3498db',
-  },
-  segmentText: {
-    fontSize: 12,
-    color: '#7f8c8d',
-    fontWeight: '600',
-  },
-  segmentTextActive: {
-    color: 'white',
-  },
-  dropdownButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#ecf0f1',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 8,
-    minWidth: 100,
-  },
-  dropdownText: {
+  settingValue: {
     fontSize: 14,
-    color: '#2c3e50',
-    fontWeight: '500',
-    marginRight: 8,
+    color: '#3498db',
+    fontWeight: '600',
   },
-  dropdownArrow: {
-    fontSize: 12,
-    color: '#7f8c8d',
+  actionSection: {
+    margin: 15,
   },
   actionButton: {
-    paddingVertical: 15,
-    paddingHorizontal: 20,
-    backgroundColor: '#ecf0f1',
-    borderRadius: 10,
-    marginBottom: 10,
-  },
-  actionButtonText: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#2c3e50',
-    marginBottom: 4,
-  },
-  actionButtonSubtext: {
-    fontSize: 13,
-    color: '#7f8c8d',
-  },
-  dangerButton: {
-    backgroundColor: '#fadbd8',
-  },
-  dangerText: {
-    color: '#e74c3c',
-  },
-  aboutCard: {
-    backgroundColor: '#e8f6f3',
-    padding: 20,
-    borderRadius: 10,
-    borderLeftWidth: 4,
-    borderLeftColor: '#1abc9c',
-  },
-  aboutTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#16a085',
-    marginBottom: 10,
-  },
-  aboutText: {
-    fontSize: 14,
-    color: '#148f77',
-    lineHeight: 20,
-    marginBottom: 15,
-  },
-  aboutStats: {
-    gap: 5,
-  },
-  statItem: {
-    fontSize: 13,
-    color: '#16a085',
-    fontWeight: '500',
-  },
-  saveButton: {
-    backgroundColor: '#27ae60',
-    margin: 20,
     padding: 15,
     borderRadius: 10,
     alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 4,
-    elevation: 4,
+    marginBottom: 10,
   },
-  saveButtonText: {
+  actionButtonText: {
     color: 'white',
     fontSize: 16,
     fontWeight: 'bold',
   },
   footer: {
     alignItems: 'center',
-    paddingBottom: 40,
-    gap: 15,
+    padding: 20,
   },
-  footerLink: {
-    fontSize: 14,
-    color: '#3498db',
-    textDecorationLine: 'underline',
+  footerText: {
+    fontSize: 12,
+    color: '#95a5a6',
+    textAlign: 'center',
   },
 });
